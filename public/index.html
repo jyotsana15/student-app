@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Record Management System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { color: #333; }
+    form { margin-bottom: 20px; padding: 10px; border: 1px solid #ccc; max-width: 300px; }
+    input { display: block; margin-bottom: 10px; width: 90%; padding: 5px; }
+    button { padding: 5px 10px; cursor: pointer; }
+    ul { list-style-type: none; padding: 0; max-width: 500px; }
+    li { background: #f9f9f9; margin-bottom: 5px; padding: 10px; border: 1px solid #ddd; }
+    .actions { margin-top: 10px; }
+    .edit-input { width: 60px; display: inline-block; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+  <h1>Student Records</h1>
+
+  <form id="add-student-form">
+    <h3>Add New Student</h3>
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="text" id="rollNumber" placeholder="Roll Number" required>
+    <input type="text" id="branch" placeholder="Branch">
+    <input type="number" id="marks" placeholder="Marks (0-100)" min="0" max="100">
+    <button type="submit">Add Student</button>
+  </form>
+
+  <ul id="students-list"></ul>
+
+  <script>
+    const API_URL = '/api/students';
+
+    // Fetch and display students
+    async function fetchStudents() {
+      const response = await fetch(API_URL);
+      const students = await response.json();
+      const list = document.getElementById('students-list');
+      list.innerHTML = '';
+      
+      students.forEach(student => {
+        const li = document.createElement('li');
+        
+        li.innerHTML = `
+          <div><strong>${student.name}</strong> (${student.rollNumber})</div>
+          <div>Branch: ${student.branch || 'N/A'}</div>
+          <div>Marks: ${student.marks || 0}</div>
+          <div class="actions">
+            <input type="number" class="edit-input" id="edit-marks-${student._id}" placeholder="Marks">
+            <button onclick="updateMarks('${student._id}')">Update Marks</button>
+            <button onclick="deleteStudent('${student._id}')">Delete</button>
+          </div>
+        `;
+        
+        list.appendChild(li);
+      });
+    }
+
+    // Add new student
+    document.getElementById('add-student-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const newStudent = {
+        name: document.getElementById('name').value,
+        rollNumber: document.getElementById('rollNumber').value,
+        branch: document.getElementById('branch').value,
+        marks: document.getElementById('marks').value || 0
+      };
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newStudent)
+      });
+
+      document.getElementById('add-student-form').reset();
+      fetchStudents();
+    });
+
+    // Delete student
+    async function deleteStudent(id) {
+      if(confirm('Are you sure you want to delete this student?')) {
+        await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+        fetchStudents();
+      }
+    }
+
+    // Update marks (Bonus)
+    async function updateMarks(id) {
+      const newMarks = document.getElementById(`edit-marks-${id}`).value;
+      if(!newMarks) return alert('Please enter new marks to update');
+      
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ marks: newMarks })
+      });
+      
+      fetchStudents();
+    }
+
+    // Initial fetch
+    fetchStudents();
+  </script>
+</body>
+</html>
